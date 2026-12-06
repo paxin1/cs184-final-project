@@ -116,7 +116,22 @@
         </p>
 
         <h3 id="aa">Anti-aliasing</h3>
-        <p>TODO</p>
+        <p>
+          ReShade supplies the finished color buffer and a fullscreen vertex shader. We built
+          <code>AntiAliasing.fx</code> as a single-pass adaptation of Timothy Lottes's FXAA. It uses
+          our shared header to compute linear-light luminance in a 3×3 neighborhood and skips
+          pixels whose local contrast falls below an adjustable threshold. For the remaining
+          pixels, it estimates whether the edge runs horizontally or vertically and searches
+          along it in both directions. The distances to the endpoints and an adjustable subpixel
+          smoothing term determine how far to shift the final color sample across the edge.
+        </p>
+        <p>
+          We adapted the endpoint search to a fixed, unrolled loop for the ReShade compiler.
+          Each search position stops advancing once it reaches an endpoint. In our debug view,
+          lower thresholds marked much more grass and foliage as edges, so we kept the more
+          selective defaults to limit texture softening. We used a close-up of the horse's
+          forelock to make the subtle smoothing easier to see in the off/on comparison below.
+        </p>
 
         <h3 id="grading">Color grading</h3>
         <p>TODO</p>
@@ -261,7 +276,8 @@
           <li><strong>Laura Nagamine:</strong> TODO</li>
           <li><strong>Patrick Xu:</strong> TODO</li>
           <li><strong>Elena Lepe:</strong> TODO</li>
-          <li><strong>Oscar Mendoza-Oliva:</strong> TODO</li>
+          <li><strong>Oscar Mendoza-Oliva:</strong> Implemented the FXAA-style ReShade shader,
+            built a GLSL preview, and used its edge-detection view to compare threshold settings.</li>
         </ul>
       </main>
 
