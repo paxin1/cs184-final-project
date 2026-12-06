@@ -33,30 +33,42 @@
         <!-- Course guideline: about 2-3 pages if printed. -->
         <h2 id="abstract">Abstract</h2>
         <p>
-          TODO: one paragraph on what we built, how it works at a high level, and the main results.
+          Star Shaders is a set of ReShade effects for <em>Star Stable Online</em>, tested in <em>Muck</em> as an alternative target. ReShade gives us the finished SDR frame and a linearized depth buffer. It does not give normals, lights, or motion. The effects we wrote are bloom, horizon ambient occlusion, vignette, and film grain, plus attempts at temporal occlusion, height fog, and a one-bounce screen-space global illumination. Bloom can separate some small lights from a flat sky, and the basic occlusion pass does run, but fog and SSGI did not survive only having those two buffers that ReShade exposes by default. Temporal AO still smears. On an RTX 4070 at 1920×1080 the passes we timed stay under 1 ms on <em>Muck</em>.
         </p>
 
         <h2 id="approach">Technical Approach</h2>
         <p>
-          TODO: overview of the pipeline (ReShade hook, color and depth buffers, pass order).
+          ReShade runs after the game has drawn the frame. <code>ReShade.fxh</code> comes from ReShade's own package. We did not change it. <code>Header.fxh</code> is the shared code the effects call into.
         </p>
 
         <h3 id="starting-point">Starting point and what we built</h3>
         <p>
-          TODO: what we started from (ReShade, which hooks the game and runs effects, and <code>ReShade.fxh</code>,
-          which provides the back buffer, linearized depth, and the fullscreen vertex shader) versus what we wrote
-          ourselves (<code>Header.fxh</code> and all four effects). Note where we followed a reference and where we
-          changed or added to it.
+          We started from ReShade, which hooks the game and runs effects, and from <code>ReShade.fxh</code>, which provides the back buffer, linearized depth, and the fullscreen vertex shader. What we wrote is <code>Header.fxh</code> and the effects that call it: bloom, horizon ambient occlusion, vignette, and film grain. We also tried temporal occlusion and volumetric fog.
         </p>
 
         <h3 id="header">Shared header</h3>
-        <p>TODO: <code>Header.fxh</code>: linear/sRGB helpers, luminance, depth linearization, debug views.</p>
+        <p>
+          The game has already tonemapped the picture, so pixel values are not proportional to light. Adding or multiplying them directly looks wrong. <code>Header.fxh</code> converts each color to linear light with a gamma of 2.2, the effect does its work there, and the result is converted back before it is written out. When an effect only needs to know how bright a pixel is, it uses a weighted sum of red, green, and blue (the Rec. 709 weights, which count green more than red and red more than blue). That brightness is what bloom thresholds on, and what film grain uses for its midtone weight.
+        </p>
+        <p>
+          Depth from ReShade is a single number per pixel, 0 at the camera and 1 at the far plane. Combined with the camera's field of view, that is enough to place the pixel at a point in front of the camera. Ambient occlusion uses those points for distances and for a rough surface normal. The normal is just the cross product of two neighbor steps, since the game never gives us one.
+        </p>
 
         <h3 id="ssao">Ambient occlusion</h3>
-        <p>TODO</p>
+        <p>
+          We followed Louis Bavoil, Miguel Sainz, and Rouslan Dimitrov's "Image-Space Horizon-Based Ambient Occlusion" (SIGGRAPH 2008). They step along a few directions in the depth buffer and keep the sample that sits highest above the surface. That angle is the horizon. A low horizon is open sky, and a high one means something nearby is blocking it. Averaging every step instead of keeping the highest one hides a trunk behind the empty air in front of it, so only the max matters. We take that elevation as the clamped dot product of the normal and the direction to the sample, subtract a small bias, average the directions, and raise the result to a power so the midtones don't go black.
+        </p>
+        <p>
+          Ours is a fixed 4 by 4 loop at half resolution, which is what the ReShade compiler can unroll (capped at 6 by 8). There is no normal buffer, so the normal is the cross product of two steps on the reconstructed depth. We also scale each sample by <code>1 - t²</code> before the max, so a hit at the edge of the search counts less than one touching the pixel, and we drop a sample whose depth is far from ours. A tree canopy sits on top of the grass in the image and is not a contact. A 5-tap blur and a depth-aware upsample follow. Their paper does not do those.
+        </p>
 
         <h3 id="bloom">Bloom</h3>
-        <p>TODO</p>
+        <p>
+          For bloom, we follow the approach from Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare" (SIGGRAPH 2014, Advances in Real-Time Rendering in Games). His bloom builds a mipmap pyramid. The downsample is 13 taps, a plus of samples around the pixel plus the four corners, weighted so a tiny bright pixel does not flicker as it crosses from one texel to the next. The upsample is a 3×3 tent, and each soft level is added back onto the sharper one.
+        </p>
+        <p>
+          Our pyramid is those two filters, seven levels deep. Before it, pixels have to pass a brightness threshold. Values just under the cutoff fade in on a quadratic curve instead of switching on, so the edge of the glow is not a hard line. After it, the glow is screen-blended, which keeps a halo visible on a bright sky without clipping. There is another issue, which is that a simple brightness threshold cannot tell if an object is a light source or just bright. To this end, we add local contrast, glow radius, a large-light term, and depth scaling (more on this later).
+        </p>
 
         <h3 id="dof">Depth of field</h3>
         <p>
@@ -109,23 +121,73 @@
         <h3 id="grading">Color grading</h3>
         <p>TODO</p>
 
+        <h3 id="grain">Vignette and film grain</h3>
+        <p>
+          Vignette is an ellipse in linear light, corrected for the frame's aspect ratio, and multiplied over the image. It does not read depth.
+        </p>
+        <p>
+          Film grain is one pass. It is adapted from Jorge Jimenez's interleaved gradient noise from the same 2014 course as the bloom filters, which stays fixed on a pixel and changes when a frame index is added. We evaluate it once per grain cell per frame. Dave Hoskins's "Hash without Sine" (Shadertoy, 2014) replaces <code>sin</code> with a few multiplies and <code>frac</code>, so a cell coordinate always maps to the same value between 0 and 1, and neighboring cells land far apart. We add the two and subtract 1, which lets the grain darken or brighten a pixel and breaks the gradient noise's diagonal pattern. More grain falls on mid-gray than on black or white, using brightness converted back toward sRGB.
+        </p>
+
         <h3 id="problems">Problems encountered</h3>
-        <p>TODO</p>
+        <p>
+          ReShade runs after the game has already finished the picture. We get the colors on screen and a depth value per pixel. We do not get contextual information about specific objects, like the sun, light sources, surface normals, motion buffers, etc. We worked around this for some effects, but others were too much of a challenge to estimate.
+        </p>
+        <p>
+          <strong>Volumetric fog</strong> wants a sun and knowledge of how far a ray travels through the air. Nothing in the frame says which object is the sun, or how much fog the scene actually has. If we pick a short distance the ground becomes hazy and the sky stays clear. If we pick a long one the sky fills in. We can't guess the sun either since objects like clouds are "bright" too.
+        </p>
+        <p>
+          <strong>Temporal AO</strong> wants to know where each pixel was last frame, so it can reuse the occlusion from that spot on the ground. We don't have that motion or any data about how much the object moved, so we just assume the object hasn't moved too far from the last position and smear the previous occlusion.
+        </p>
+        <p>
+          <strong>Bloom</strong> wants lights. A brightness cutoff can't tell a lamp from a cloud or the sky, because those are just bright pixels. We work around this by using local contrast: a pixel has to be brighter than the area around it, so concentrated areas of light glow and a wide cloud mostly doesn't. It still fails on a sharp bright edge of a cloud, which looks like a small light if you only have the image.
+        </p>
+        <p>
+          <strong>SSAO</strong> wants to know which way a surface faces, and what object is next to it. We don't have either, so the facing direction is the slope between neighboring depths. At the edge of a tree the neighbor is the canopy, not the ground, and the darkening rings the trunk instead of sitting in the shadow the game already drew. Ignoring samples that are much farther away, and not searching very far, makes the ring smaller. It still isn't the game's shadow.
+        </p>
 
         <h3 id="lessons">Lessons learned</h3>
-        <p>TODO</p>
+        <p>
+          It's hard to run effects on a scene without scene-specific information. Most algorithms assume the renderer is part of the graphics engine and thus knows extra contextual information between frames. ReShade doesn't give us that, and we only have the picture and how far each pixel is. For some shaders, we could fake the missing piece well enough that the effect still reads. For others, estimation does not look good enough without heavy computational methods involving large memory overhead or computation, which are generally not feasible for computer graphics purposes. This is especially true for effects that depend on specific objects, such as the sun or object motion.
+        </p>
+        <p>
+          Certain effect methods are also much more costly than others. Sampling methods are very expensive: looping through a lot of the frame buffer, reading multiple extra neighboring pixels, and performing computations on them. Bloom is the clearest case. Its downsample reads 13 neighbors per pixel over half the frame, and that one pass is most of the effect. The occlusion search and the depth-of-field gather do the same kind of sampling, on a smaller image, which is why they cost less. Vignette and grain read each pixel once and stay cheap.
+        </p>
 
         <h2 id="results">Results</h2>
-        <p>TODO: before/after comparisons for each effect. Click a figure to compare at full size.</p>
 
-        <!-- Copy this figure block for each comparison. Images go in assets/final/. -->
         <figure class="compare lightbox-group">
           <div class="pair">
-            <button type="button" class="lightbox-trigger" data-src="../assets/milestone/bloom/muck%20without.png"><img src="../assets/milestone/bloom/muck%20without.png" alt="Muck test scene, bloom off" loading="lazy" /></button>
-            <button type="button" class="lightbox-trigger" data-src="../assets/milestone/bloom/muck%20with.png"><img src="../assets/milestone/bloom/muck%20with.png" alt="Muck test scene, bloom on" loading="lazy" /></button>
+            <button type="button" class="lightbox-trigger" data-src="../assets/final/preset-before.jpg"><img src="../assets/final/preset-before.jpg" alt="Muck night meadow before the shader stack" loading="lazy" /></button>
+            <button type="button" class="lightbox-trigger" data-src="../assets/final/preset-after.jpg"><img src="../assets/final/preset-after.jpg" alt="Muck night meadow after the shader stack, film grain off" loading="lazy" /></button>
           </div>
-          <figcaption>Bloom off / on (placeholder from milestone).</figcaption>
+          <figcaption>Before / after in <em>Muck</em>. Film grain is off.</figcaption>
         </figure>
+
+        <h3 id="performance">Performance</h3>
+        <p>
+          Shaders were timed on <em>Muck</em> at 1920×1080 on an RTX 4070, in GPU milliseconds. Light cuts the loops (16 depth-of-field samples, occlusion at 2×2, no temporal history, local contrast and starburst off). Heavy raises them (128 depth-of-field samples, occlusion at 6×8, starburst on). SSAO on its own and volumetric fog were not timed. The total is the sum of the rows.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Technique</th>
+              <th>Light</th>
+              <th>Heavy</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Bloom</td><td>0.220</td><td>0.304</td></tr>
+            <tr><td>Temporal AO</td><td>0.091</td><td>0.130</td></tr>
+            <tr><td>Depth of field</td><td>0.080</td><td>0.180</td></tr>
+            <tr><td>Vignette</td><td>0.028</td><td>0.027</td></tr>
+            <tr><td>Film grain</td><td>0.059</td><td>0.047</td></tr>
+            <tr><td>Total</td><td>0.478</td><td>0.688</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Bloom is the most expensive because its sampling loops through half the frame, reads 13 neighboring pixels, and filters them, about 0.13 to 0.17 ms for that pass alone. The occlusion search and the depth-of-field gather are the same kind of sampling at half resolution, so the search is only about 0.03 ms and the gather stays under bloom. Vignette and film grain read each pixel once. Grain's readings still sit above vignette and move from frame to frame.
+        </p>
 
         <h3 id="showcase">Showcase clip</h3>
         <p>TODO: a short clip or GIF of the effects running in game (required for the final showcase).</p>
@@ -143,11 +205,22 @@
         <h2 id="references">References</h2>
         <ol class="references">
           <li>
-            ReShade and the ReShade FX language reference:
+            Crosire. ReShade, and the ReShade FX reference.
             <a href="https://reshade.me">reshade.me</a>,
             <a href="https://github.com/crosire/reshade-shaders/blob/slim/REFERENCE.md">github.com/crosire/reshade-shaders</a>
           </li>
-          <li>TODO</li>
+          <li>Louis Bavoil, Miguel Sainz, and Rouslan Dimitrov. "Image-Space Horizon-Based Ambient Occlusion." SIGGRAPH 2008.</li>
+          <li>Jorge Jimenez. "Next Generation Post Processing in Call of Duty: Advanced Warfare." SIGGRAPH 2014, Advances in Real-Time Rendering in Games. The 13-tap downsample, the 3×3 tent upsample, and the interleaved gradient noise.</li>
+          <li>Earl Hammon Jr. "Practical Post-Process Depth of Field." <em>GPU Gems 3</em>, chapter 28.</li>
+          <li>
+            Dave Hoskins. "Hash without Sine." Shadertoy, 2014.
+            <a href="https://www.shadertoy.com/view/4djSRW">shadertoy.com/view/4djSRW</a>
+          </li>
+          <li>
+            Íñigo Quílez. "Better Fog."
+            <a href="https://iquilezles.org/articles/fog/">iquilezles.org/articles/fog</a>
+          </li>
+          <li>Kenny Mitchell. "Volumetric Light Scattering as a Post-Process." <em>GPU Gems 3</em>, chapter 13.</li>
         </ol>
 
         <h2 id="contributions">Contributions</h2>
