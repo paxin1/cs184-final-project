@@ -16,7 +16,11 @@
         <h1>Star Shaders</h1>
         <p class="full-title">Stackable post-processing shaders for <em>Star Stable Online</em> in ReShade</p>
         <p class="team">Laura Nagamine, Patrick Xu, Elena Lepe, Oscar Mendoza-Oliva</p>
+        <!-- The Gradescope PDF needs clickable links to this webpage, the slides, and the video.
+             Video: 1-2 min, every member speaks; unlisted YouTube or Drive, viewable by all Berkeley users. -->
         <p class="links">
+          <em>Webpage:</em> <a href="https://paxin1.github.io/cs184-final-project/final/">paxin1.github.io/cs184-final-project/final</a>
+          <span class="link-sep" aria-hidden="true">·</span>
           <em>Video:</em> <a href="#">TODO</a>
           <span class="link-sep" aria-hidden="true">·</span>
           <em>Slides:</em> <a href="#">TODO</a>
@@ -26,6 +30,7 @@
       </header>
 
       <main>
+        <!-- Course guideline: about 2-3 pages if printed. -->
         <h2 id="abstract">Abstract</h2>
         <p>
           TODO: one paragraph on what we built, how it works at a high level, and the main results.
@@ -33,8 +38,15 @@
 
         <h2 id="approach">Technical Approach</h2>
         <p>
-          TODO: overview of the pipeline (ReShade hook, color and depth buffers, pass order) and how
-          presets are put together.
+          TODO: overview of the pipeline (ReShade hook, color and depth buffers, pass order).
+        </p>
+
+        <h3 id="starting-point">Starting point and what we built</h3>
+        <p>
+          TODO: what we started from (ReShade, which hooks the game and runs effects, and <code>ReShade.fxh</code>,
+          which provides the back buffer, linearized depth, and the fullscreen vertex shader) versus what we wrote
+          ourselves (<code>Header.fxh</code> and all four effects). Note where we followed a reference and where we
+          changed or added to it.
         </p>
 
         <h3 id="header">Shared header</h3>
@@ -47,15 +59,54 @@
         <p>TODO</p>
 
         <h3 id="dof">Depth of field</h3>
-        <p>TODO</p>
+        <p>
+          <code>DepthOfField.fx</code> is a gather-based depth of field, following Hammon's post-process DoF
+          (<em>GPU Gems 3</em>, ch. 28). It runs in seven passes:
+        </p>
+        <ol>
+          <li>
+            <strong>Focus</strong> (1×1). Picks the focus depth. In autofocus mode, the pass takes the
+            <em>nearest</em> depth on a 7×7 grid around a screen point. This locks onto the horse instead of the
+            ground or sky between its legs. The result is smoothed over time with an exponential filter
+            (<em>Focus smoothing</em>, in seconds) so focus doesn't jump between frames. With autofocus off, it uses
+            a manual focus distance.
+          </li>
+          <li><strong>StoreFocus</strong> (1×1). Saves this frame's focus for next frame's smoothing.</li>
+          <li>
+            <strong>CoC</strong> (full resolution). Stores linear color plus a signed circle of confusion (CoC) per
+            pixel: negative in front of the focus distance, positive behind it. A depth band around the focus
+            distance (<em>Focus range</em>) stays fully sharp, and blur grows with <em>Blur strength</em> up to
+            <em>Max blur radius</em>.
+          </li>
+          <li>
+            <strong>Downsample</strong> (half resolution). Averages each 2×2 block weighted by CoC size, so in-focus
+            pixels like the horse don't smear into the blurred background around them. It keeps the largest
+            signed CoC so blurred edges don't shrink.
+          </li>
+          <li>
+            <strong>Gather</strong> (half resolution). Takes 64 samples on a golden-angle spiral. A sample counts only
+            if its own blur disk reaches the current pixel. A background sample's size is clamped so it can't bleed over
+            a sharper foreground. The pass also records how much near-field blur covers each pixel.
+          </li>
+          <li><strong>PostFilter</strong> (half resolution). Applies a small tent filter that fills the gaps between spiral taps.</li>
+          <li>
+            <strong>Composite</strong> (full resolution). Fades from the sharp image to the upsampled blur over
+            1–3 px of CoC. Near-field blur also spreads over the sharp pixels behind it, like out-of-focus grass in
+            front of the horse.
+          </li>
+        </ol>
+        <p>
+          Our first version used a manual focus distance and blurred at full resolution. We added autofocus and moved
+          the blur to half resolution, which cuts the cost of the 64-tap gather to about a quarter. A
+          <em>Show focus</em> debug view colors near blur orange and far blur blue, leaves in-focus areas gray, and
+          draws the autofocus area as a yellow box. The effect needs depth access, which works in
+          <em>Star Stable Online</em>. The HUD doesn't write depth, though, so DoF can blur it.
+        </p>
 
         <h3 id="aa">Anti-aliasing</h3>
         <p>TODO</p>
 
         <h3 id="grading">Color grading</h3>
-        <p>TODO</p>
-
-        <h3 id="presets">Presets and pass order</h3>
         <p>TODO</p>
 
         <h3 id="problems">Problems encountered</h3>
@@ -65,7 +116,7 @@
         <p>TODO</p>
 
         <h2 id="results">Results</h2>
-        <p>TODO: before/after comparisons for each effect and preset. Click a figure to compare at full size.</p>
+        <p>TODO: before/after comparisons for each effect. Click a figure to compare at full size.</p>
 
         <!-- Copy this figure block for each comparison. Images go in assets/final/. -->
         <figure class="compare lightbox-group">
@@ -76,17 +127,36 @@
           <figcaption>Bloom off / on (placeholder from milestone).</figcaption>
         </figure>
 
+        <h3 id="showcase">Showcase clip</h3>
+        <p>TODO: a short clip or GIF of the effects running in game (required for the final showcase).</p>
+        <!-- Put the file in assets/final/ and uncomment one of these:
+        <figure class="compare">
+          <img src="../assets/final/showcase.gif" alt="Effects toggling on and off in Star Stable Online" style="width: 100%" />
+          <figcaption>TODO caption.</figcaption>
+        </figure>
+        <figure class="compare">
+          <video src="../assets/final/showcase.mp4" controls muted loop playsinline style="width: 100%"></video>
+          <figcaption>TODO caption.</figcaption>
+        </figure>
+        -->
+
+        <!-- Optional: the course doesn't require this; our proposal promised it.
+             Measure at 1080p from a fixed camera with V-Sync off, using ReShade's Statistics tab. -->
         <h3 id="performance">Performance</h3>
         <table>
           <thead>
             <tr>
-              <th>Effect / preset</th>
+              <th>Effect</th>
               <th>GPU time at 1080p (ms)</th>
               <th>Notes</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td>TODO</td><td></td><td></td></tr>
+            <tr><td>Anti-aliasing</td><td>TODO</td><td></td></tr>
+            <tr><td>Bloom</td><td>TODO</td><td></td></tr>
+            <tr><td>Depth of field</td><td>TODO</td><td></td></tr>
+            <tr><td>Color grading</td><td>TODO</td><td></td></tr>
+            <tr><td>All four stacked</td><td>TODO</td><td>Proposal target: under about 5 ms</td></tr>
           </tbody>
         </table>
         <p class="note">GPU: TODO</p>
