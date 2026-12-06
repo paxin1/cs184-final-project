@@ -33,7 +33,7 @@
         <!-- Course guideline: about 2-3 pages if printed. -->
         <h2 id="abstract">Abstract</h2>
         <p>
-          Star Shaders is a set of ReShade effects for <em>Star Stable Online</em>, tested in <em>Muck</em> as an alternative target. ReShade gives us the finished SDR frame and a linearized depth buffer. It does not give normals, lights, or motion. The effects we wrote are bloom, horizon ambient occlusion, vignette, and film grain, plus attempts at temporal occlusion, height fog, and a one-bounce screen-space global illumination. Bloom can separate some small lights from a flat sky, and the basic occlusion pass does run, but fog and SSGI did not survive only having those two buffers that ReShade exposes by default. Temporal AO still smears. On an RTX 4070 at 1920×1080 the passes we timed stay under 1 ms on <em>Muck</em>.
+          Star Shaders is a set of ReShade effects for <em>Star Stable Online</em>, tested in <em>Muck</em> as an alternative target. ReShade gives us the finished SDR frame and a linearized depth buffer. It does not give normals, lights, or motion. The effects we wrote are bloom, horizon ambient occlusion, depth of field, anti-aliasing, color grading, vignette, and film grain, plus attempts at temporal occlusion, height fog, and a one-bounce screen-space global illumination. Bloom can separate some small lights from a flat sky, and the basic occlusion pass does run, but fog and SSGI did not survive only having those two buffers that ReShade exposes by default. Temporal AO still smears. On an RTX 4070 at 1920×1080 the passes we timed stay under 1 ms on <em>Muck</em>.
         </p>
 
         <h2 id="approach">Technical Approach</h2>
@@ -43,7 +43,7 @@
 
         <h3 id="starting-point">Starting point and what we built</h3>
         <p>
-          We started from ReShade, which hooks the game and runs effects, and from <code>ReShade.fxh</code>, which provides the back buffer, linearized depth, and the fullscreen vertex shader. What we wrote is <code>Header.fxh</code> and the effects that call it: bloom, horizon ambient occlusion, vignette, and film grain. We also tried temporal occlusion and volumetric fog.
+          We started from ReShade, which hooks the game and runs effects, and from <code>ReShade.fxh</code>, which provides the back buffer, linearized depth, and the fullscreen vertex shader. What we wrote is <code>Header.fxh</code> and the effects that call it: bloom, horizon ambient occlusion, depth of field, anti-aliasing, color grading, vignette, and film grain. We also tried temporal occlusion and volumetric fog.
         </p>
 
         <h3 id="header">Shared header</h3>
@@ -72,22 +72,28 @@
 
         <h3 id="dof">Depth of field</h3>
         <p>
-          <code>DepthOfField.fx</code> is a gather-based depth of field, following Hammon's post-process DoF
-          (<em>GPU Gems 3</em>, ch. 28). It runs in seven passes:
+          <code>DepthOfField.fx</code> is a gather-based depth of field. It shares three ideas with Hammon's
+          post-process DoF (<em>GPU Gems 3</em>, ch. 28): a depth range that stays in focus with blur ramping up on
+          either side, blurring at reduced resolution, and letting near blur spread past object edges. Our blur
+          itself is different. Hammon tried gathering only the samples whose blur disk reaches the pixel, but
+          dropped it for a Gaussian-based blur. We do use that kind of gather, with the golden-angle loop adapted
+          from Gustafsson's "Bokeh depth of field in a single pass." The CoC selection in our downsample and the
+          tent filter after the gather follow Flick's <em>Catlike Coding</em> tutorial. The effect runs in seven passes:
         </p>
         <ol>
           <li>
-            <strong>Focus</strong> (1×1). Picks the focus depth. In autofocus mode, the pass takes the
+            <strong>Focus</strong> (1×1). Picks the range of depths in focus. In autofocus mode, the pass takes the
             <em>nearest</em> depth on a 7×7 grid around a screen point. This locks onto the horse instead of the
-            ground or sky between its legs. The result is smoothed over time with an exponential filter
+            ground or sky between its legs. It then extends the range to the farthest grid depth within a cutoff
+            (<em>Subject depth</em>), so the rider stays sharp behind the horse's head. The result is smoothed over time with an exponential filter
             (<em>Focus smoothing</em>, in seconds) so focus doesn't jump between frames. With autofocus off, it uses
             a manual focus distance.
           </li>
           <li><strong>StoreFocus</strong> (1×1). Saves this frame's focus for next frame's smoothing.</li>
           <li>
             <strong>CoC</strong> (full resolution). Stores linear color plus a signed circle of confusion (CoC) per
-            pixel: negative in front of the focus distance, positive behind it. A depth band around the focus
-            distance (<em>Focus range</em>) stays fully sharp, and blur grows with <em>Blur strength</em> up to
+            pixel: negative in front of the focus range, positive behind it. An adjustable margin around that
+            range (<em>Focus range</em>) also stays fully sharp, and blur grows with <em>Blur strength</em> up to
             <em>Max blur radius</em>.
           </li>
           <li>
@@ -178,6 +184,11 @@
           </div>
           <figcaption>Before / after in <em>Muck</em>. Film grain is off.</figcaption>
         </figure>
+
+        <p>
+          The <em>Star Stable Online</em> screenshots below were captured at 2560×1600 on an AMD Radeon RX 6700S.
+        </p>
+
         <figure class="compare lightbox-group">
           <div class="pair">
             <button type="button" class="lightbox-trigger" data-src="../assets/final/control%20StarStable%202026-12-05%2022-22-21.png"><img src="../assets/final/control%20StarStable%202026-12-05%2022-22-21.png" alt="Rider on horse in town, no effects" loading="lazy" /></button>
@@ -261,6 +272,14 @@
           <li>Jimenez et al., "Practical Real-Time Strategies for Accurate Indirect Occlusion," SIGGRAPH 2016 course</li>
           <li>Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare," SIGGRAPH 2014 course</li>
           <li>Hammon, "Practical Post-Process Depth of Field," <em>GPU Gems 3</em>, ch. 28, 2007</li>
+          <li>
+            Gustafsson, "Bokeh depth of field in a single pass," Voxagon Blog, 2018.
+            <a href="https://blog.voxagon.se/2018/05/04/bokeh-depth-of-field-in-single-pass.html">blog.voxagon.se</a>
+          </li>
+          <li>
+            Flick, "Depth of Field," <em>Catlike Coding</em>, Advanced Rendering tutorials.
+            <a href="https://catlikecoding.com/unity/tutorials/advanced-rendering/depth-of-field/">catlikecoding.com</a>
+          </li>
           <li>Lottes, "FXAA," NVIDIA white paper, 2009</li>
           <li>Jimenez et al., "SMAA: Enhanced Subpixel Morphological Antialiasing," Eurographics 2012</li>
           <li>McGuire, Mara, "Efficient GPU Screen-Space Ray Tracing," JCGT 2014</li>
@@ -273,7 +292,9 @@
         </ol>
         <h2 id="contributions">Contributions</h2>
         <ul>
-          <li><strong>Laura Nagamine:</strong> TODO</li>
+          <li><strong>Laura Nagamine:</strong> Implemented the depth of field ReShade shader with autofocus and a
+            half-resolution blur, tested the shaders in <em>Star Stable Online</em> and captured
+            the comparison screenshots.</li>
           <li><strong>Patrick Xu:</strong> TODO</li>
           <li><strong>Elena Lepe:</strong> TODO</li>
           <li><strong>Oscar Mendoza-Oliva:</strong> Implemented the FXAA-style ReShade shader,
