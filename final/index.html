@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CS 184 final project report: Star Shaders, stackable post-processing shaders for Star Stable Online in ReShade." />
+    <title>Star Shaders · CS 184 Final Project Report</title>
+    <link rel="canonical" href="https://paxin1.github.io/cs184-final-project/final/" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/final.css" />
+  </head>
+  <body class="final">
+    <div class="page">
+      <header>
+        <p class="course">CS 184 Final Project Report - Fall 2026</p>
+        <h1>Star Shaders</h1>
+        <p class="full-title">Stackable post-processing shaders for <em>Star Stable Online</em> in ReShade</p>
+        <p class="team">Laura Nagamine, Patrick Xu, Elena Lepe, Oscar Mendoza-Oliva</p>
+        <p class="links">
+          <em>Video:</em> <a href="#">TODO</a>
+          <span class="link-sep" aria-hidden="true">·</span>
+          <em>Slides:</em> <a href="#">TODO</a>
+          <span class="link-sep" aria-hidden="true">·</span>
+          <em>Code:</em> <a href="https://github.com/lauranagamine1/cs184-star-shaders">github.com/lauranagamine1/cs184-star-shaders</a>
+        </p>
+      </header>
+
+      <main>
+        <h2 id="abstract">Abstract</h2>
+        <p>
+          TODO: one paragraph on what we built, how it works at a high level, and the main results.
+        </p>
+
+        <h2 id="approach">Technical Approach</h2>
+        <p>
+          TODO: overview of the pipeline (ReShade hook, color and depth buffers, pass order) and how
+          presets are put together.
+        </p>
+
+        <h3 id="header">Shared header</h3>
+        <p>TODO: <code>Header.fxh</code>: linear/sRGB helpers, luminance, depth linearization, debug views.</p>
+
+        <h3 id="ssao">Ambient occlusion</h3>
+        <p>TODO</p>
+
+        <h3 id="bloom">Bloom</h3>
+        <p>TODO</p>
+
+        <h3 id="dof">Depth of field</h3>
+        <p>TODO</p>
+
+        <h3 id="aa">Anti-aliasing</h3>
+        <p>TODO</p>
+
+        <h3 id="grading">Color grading</h3>
+        <p>TODO</p>
+
+        <h3 id="presets">Presets and pass order</h3>
+        <p>TODO</p>
+
+        <h3 id="problems">Problems encountered</h3>
+        <p>TODO</p>
+
+        <h3 id="lessons">Lessons learned</h3>
+        <p>TODO</p>
+
+        <h2 id="results">Results</h2>
+        <p>TODO: before/after comparisons for each effect and preset. Click a figure to compare at full size.</p>
+
+        <!-- Copy this figure block for each comparison. Images go in assets/final/. -->
+        <figure class="compare lightbox-group">
+          <div class="pair">
+            <button type="button" class="lightbox-trigger" data-src="../assets/milestone/bloom/muck%20without.png"><img src="../assets/milestone/bloom/muck%20without.png" alt="Muck test scene, bloom off" loading="lazy" /></button>
+            <button type="button" class="lightbox-trigger" data-src="../assets/milestone/bloom/muck%20with.png"><img src="../assets/milestone/bloom/muck%20with.png" alt="Muck test scene, bloom on" loading="lazy" /></button>
+          </div>
+          <figcaption>Bloom off / on (placeholder from milestone).</figcaption>
+        </figure>
+
+        <h3 id="performance">Performance</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Effect / preset</th>
+              <th>GPU time at 1080p (ms)</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>TODO</td><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <p class="note">GPU: TODO</p>
+
+        <h2 id="references">References</h2>
+        <ol class="references">
+          <li>
+            ReShade and the ReShade FX language reference:
+            <a href="https://reshade.me">reshade.me</a>,
+            <a href="https://github.com/crosire/reshade-shaders/blob/slim/REFERENCE.md">github.com/crosire/reshade-shaders</a>
+          </li>
+          <li>TODO</li>
+        </ol>
+
+        <h2 id="contributions">Contributions</h2>
+        <ul>
+          <li><strong>Laura Nagamine:</strong> TODO</li>
+          <li><strong>Patrick Xu:</strong> TODO</li>
+          <li><strong>Elena Lepe:</strong> TODO</li>
+          <li><strong>Oscar Mendoza-Oliva:</strong> TODO</li>
+        </ul>
+      </main>
+
+      <footer>
+        <a href="../">Proposal</a>
+        ·
+        <a href="../milestone/">Milestone report</a>
+        ·
+        <a href="https://github.com/lauranagamine1/cs184-star-shaders">Source on GitHub</a>
+      </footer>
+    </div>
+
+    <dialog id="image-lightbox" class="image-lightbox" aria-label="Screenshot comparison">
+      <button type="button" class="lightbox-close" aria-label="Close">×</button>
+      <div class="lightbox-compare"></div>
+    </dialog>
+    <script>
+      (function () {
+        var dialog = document.getElementById("image-lightbox");
+        var compareEl = dialog.querySelector(".lightbox-compare");
+
+        document.querySelectorAll(".lightbox-trigger").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var group = btn.closest(".lightbox-group");
+            var triggers = group ? group.querySelectorAll(".lightbox-trigger") : [btn];
+            compareEl.innerHTML = "";
+            dialog.style.setProperty("--lightbox-cols", String(triggers.length));
+            triggers.forEach(function (t) {
+              var img = document.createElement("img");
+              var thumb = t.querySelector("img");
+              img.src = t.getAttribute("data-src");
+              img.alt = thumb ? thumb.alt : "";
+              compareEl.appendChild(img);
+            });
+            dialog.showModal();
+          });
+        });
+
+        dialog.querySelector(".lightbox-close").addEventListener("click", function () {
+          dialog.close();
+        });
+        dialog.addEventListener("click", function (e) {
+          if (e.target === dialog) dialog.close();
+        });
+        dialog.addEventListener("close", function () {
+          compareEl.innerHTML = "";
+        });
+      })();
+    </script>
+  </body>
+</html>

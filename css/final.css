@@ -1,0 +1,99 @@
+/* Final report layout: load after style.css on final/index.html only. */
+
+body.final .page {
+  max-width: 900px;
+}
+
+body.final .links {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+
+body.final .link-sep {
+  margin: 0 0.4em;
+  color: #666;
+}
+
+body.final .note {
+  font-size: 15px;
+  color: #555;
+}
+
+/* Comparison figures: full content width, side by side */
+body.final figure.compare {
+  max-width: none;
+  margin: 12px 0 28px;
+}
+
+body.final .pair.pair-trio {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+body.final figcaption {
+  text-align: center;
+}
+
+body.final .lightbox-trigger {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+
+/* Lightbox */
+body.final .image-lightbox {
+  border: none;
+  padding: 0.75rem 1rem 1rem;
+  width: fit-content;
+  max-width: min(96vw, 80rem);
+  max-height: 92vh;
+  overflow: auto;
+  box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.35);
+  --lightbox-cols: 2;
+}
+
+body.final .image-lightbox::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+body.final .lightbox-compare {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+body.final .lightbox-compare img {
+  display: block;
+  flex: 1 1 0;
+  min-width: 9rem;
+  max-width: calc((min(96vw, 80rem) - 2rem - (var(--lightbox-cols) - 1) * 0.65rem) / var(--lightbox-cols));
+  max-height: 82vh;
+  object-fit: contain;
+  border: 1px solid #ddd;
+}
+
+body.final .lightbox-close {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.5rem;
+  border: none;
+  background: transparent;
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #333;
+}
+
+@media print {
+  body.final .image-lightbox {
+    display: none !important;
+  }
+
+  body.final figure.compare {
+    break-inside: avoid;
+  }
+}
