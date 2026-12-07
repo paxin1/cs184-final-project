@@ -37,7 +37,7 @@
         <!-- Course guideline: about 2-3 pages if printed. -->
         <h2 id="abstract">Abstract</h2>
         <p>
-          Star Shaders is a set of ReShade effects for <em>Star Stable Online</em>, tested in <em>Muck</em> as an alternative target. ReShade gives us the finished SDR frame and a linearized depth buffer. It does not give normals, lights, or motion. The effects we wrote are bloom, horizon ambient occlusion, depth of field, anti-aliasing, color grading, vignette, film grain, and height fog, plus attempts at temporal occlusion and volumetric fog shafts. Bloom can separate some small lights from a flat sky, and the basic occlusion pass does run. Height fog thins with height along the view ray and aims its shaft at the largest bright region that still stands out in the sky. Temporal AO still smears On an RTX 4070 at 1920×1080 the passes we timed stay under 1 ms on <em>Muck</em>.
+          Star Shaders is a set of ReShade effects for <em>Star Stable Online</em>, tested in <em>Muck</em> as an alternative target. ReShade gives us the finished SDR frame and a linearized depth buffer. It does not give normals, lights, or motion. The effects we wrote are bloom, horizon ambient occlusion, depth of field, anti-aliasing, color grading, vignette, and film grain, plus attempts at temporal occlusion and volumetric fog. Bloom can separate some small lights from a flat sky, and the basic occlusion pass does run. Height fog thins with height along the view ray and aims its shaft at the largest bright region that still stands out in the sky, but that estimate of the light is not reliable. Temporal AO still smears. On an RTX 4070 at 1920×1080 the passes we timed stay under 1 ms on <em>Muck</em>.
         </p>
 
         <h2 id="approach">Technical Approach</h2>
@@ -347,7 +347,10 @@
           <li><strong>Laura Nagamine:</strong> Implemented the depth of field ReShade shader with autofocus and a
             half-resolution blur, tested the shaders in <em>Star Stable Online</em> and captured
             the comparison screenshots.</li>
-          <li><strong>Patrick Xu:</strong> TODO</li>
+          <li><strong>Patrick Xu:</strong> Implemented bloom with object context estimations, ellipsoidal vignette, film grain, screen-space horizon ambient occlusion,
+            temporal ambient occlusion with blending estimation, and volumetric fog with major light source approximations. Extended palette in <code>StarGradeLUT.png</code> for another color grade setting,
+            fixed logical errors in the shaders, created presets, tested the shaders in <em>Muck</em>,
+            and captured comparison photos and demo videos.</li>
           <li><strong>Elena Lepe:</strong> Implemented the ReShade color gradient shader and began setting up <code>StarGradeLUT.png</code> for <code>ColorGrading.fx</code> to map the game's original RGB colors to a graded palette. </li>
           <li><strong>Oscar Mendoza-Oliva:</strong> Implemented the FXAA-style ReShade shader,
             built a GLSL preview, and used its edge-detection view to compare threshold settings.</li>
