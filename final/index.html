@@ -25,6 +25,8 @@
           <span class="link-sep" aria-hidden="true">·</span>
           <em>Star Stable demo:</em> <a href="https://youtu.be/-XoxPWfPUlw">youtu.be/-XoxPWfPUlw</a>
           <span class="link-sep" aria-hidden="true">·</span>
+          <em>Muck demo:</em> <a href="https://youtu.be/InGh7RIk23Y">youtu.be/InGh7RIk23Y</a>
+          <span class="link-sep" aria-hidden="true">·</span>
           <em>Slides:</em> <a href="https://docs.google.com/presentation/d/1Kd8m8V1m1aomgIDhVWeeyxG8gubyV9mAkh8_1_OuGUA/view?usp=sharing">Google Slides</a>
           <span class="link-sep" aria-hidden="true">·</span>
           <em>Code:</em> <a href="https://github.com/lauranagamine1/cs184-star-shaders">github.com/lauranagamine1/cs184-star-shaders</a>
@@ -35,7 +37,7 @@
         <!-- Course guideline: about 2-3 pages if printed. -->
         <h2 id="abstract">Abstract</h2>
         <p>
-          Star Shaders is a set of ReShade effects for <em>Star Stable Online</em>, tested in <em>Muck</em> as an alternative target. ReShade gives us the finished SDR frame and a linearized depth buffer. It does not give normals, lights, or motion. The effects we wrote are bloom, horizon ambient occlusion, depth of field, anti-aliasing, color grading, vignette, and film grain, plus attempts at temporal occlusion, height fog, and a one-bounce screen-space global illumination. Bloom can separate some small lights from a flat sky, and the basic occlusion pass does run, but fog and SSGI did not survive only having those two buffers that ReShade exposes by default. Temporal AO still smears. On an RTX 4070 at 1920×1080 the passes we timed stay under 1 ms on <em>Muck</em>.
+          Star Shaders is a set of ReShade effects for <em>Star Stable Online</em>, tested in <em>Muck</em> as an alternative target. ReShade gives us the finished SDR frame and a linearized depth buffer. It does not give normals, lights, or motion. The effects we wrote are bloom, horizon ambient occlusion, depth of field, anti-aliasing, color grading, vignette, film grain, and height fog, plus attempts at temporal occlusion and volumetric fog shafts. Bloom can separate some small lights from a flat sky, and the basic occlusion pass does run. Height fog thins with height along the view ray and aims its shaft at the largest bright region that still stands out in the sky. Temporal AO still smears On an RTX 4070 at 1920×1080 the passes we timed stay under 1 ms on <em>Muck</em>.
         </p>
 
         <h2 id="approach">Technical Approach</h2>
@@ -167,12 +169,20 @@
           Film grain is one pass. It is adapted from Jorge Jimenez's interleaved gradient noise from the same 2014 course as the bloom filters, which stays fixed on a pixel and changes when a frame index is added. We evaluate it once per grain cell per frame. Dave Hoskins's "Hash without Sine" (Shadertoy, 2014) replaces <code>sin</code> with a few multiplies and <code>frac</code>, so a cell coordinate always maps to the same value between 0 and 1, and neighboring cells land far apart. We add the two and subtract 1, which lets the grain darken or brighten a pixel and breaks the gradient noise's diagonal pattern. More grain falls on mid-gray than on black or white, using brightness converted back toward sRGB.
         </p>
 
+        <h3 id="fog">Volumetric fog</h3>
+        <p>
+          <code>VolumetricFog.fx</code> is height fog with a light shaft. Density thins as it rises, and the haze on a pixel is the integral of that density along the view ray, with linearized depth as the distance (Quílez). That color is blended over the image in linear light, so near grass stays clearer and the horizon hazes.
+        </p>
+        <p>
+          The shaft scatters the color of one light into that fog. ReShade has no sun, so we estimate it: brightness is averaged down until a small highlight is gone and a large one, the sun or the moon, still fills a cell. The cell that stands out from its surroundings, and that sits in the sky or is bright on its own, is the source. Each pixel marches toward that point. A sample counts when the depth there is far, so a tree in front blocks the shaft, and the kept samples decay with distance before a short blur.
+        </p>
+
         <h3 id="problems">Problems encountered</h3>
         <p>
           ReShade runs after the game has already finished the picture. We get the colors on screen and a depth value per pixel. We do not get contextual information about specific objects, like the sun, light sources, surface normals, motion buffers, etc. We worked around this for some effects, but others were too much of a challenge to estimate.
         </p>
         <p>
-          <strong>Volumetric fog</strong> wants a sun and knowledge of how far a ray travels through the air. Nothing in the frame says which object is the sun, or how much fog the scene actually has. If we pick a short distance the ground becomes hazy and the sky stays clear. If we pick a long one the sky fills in. We can't guess the sun either since objects like clouds are "bright" too.
+          <strong>Volumetric fog</strong> wants a sun and knowledge of how far a ray travels through the air. Nothing in the frame says which object is the sun, or how much fog the scene actually has. A single distance either hazes the ground and leaves the sky clear, or fills the sky in. The sun estimate can still pick a cloud, since a bright edge stands out from the sky the same way the sun does.
         </p>
         <p>
           <strong>Temporal AO</strong> wants to know where each pixel was last frame, so it can reuse the occlusion from that spot on the ground. We don't have that motion or any data about how much the object moved, so we just assume the object hasn't moved too far from the last position and smear the previous occlusion.
@@ -205,13 +215,16 @@
         <p>
           The <em>Star Stable Online</em> screenshots below were captured at 2560×1600 on an AMD Radeon RX 6700S.
         </p>
+        <p>
+          The <em>Muck</em> screenshots below were captured at 1920x1080 on a NVIDIA RTX4070.
+        </p>
 
         <figure class="compare lightbox-group">
           <div class="pair">
-            <button type="button" class="lightbox-trigger" data-src="../assets/final/other_sso_final/control%20StarStable%202026-12-06%2017-27-53.png"><img src="../assets/final/other_sso_final/control%20StarStable%202026-12-06%2017-27-53.png" alt="Rider on horse by a stable, no effects" loading="lazy" /></button>
-            <button type="button" class="lightbox-trigger" data-src="../assets/final/other_sso_final/SSAO%20StarStable%202026-12-06%2017-38-07.png"><img src="../assets/final/other_sso_final/SSAO%20StarStable%202026-12-06%2017-38-07.png" alt="Rider on horse by a stable, ambient occlusion on" loading="lazy" /></button>
+            <button type="button" class="lightbox-trigger" data-src="../assets/final/ambient-occlusion/muck-before.jpg?v=day"><img src="../assets/final/ambient-occlusion/muck-before.jpg?v=day" alt="Muck meadow, ambient occlusion off" loading="lazy" /></button>
+            <button type="button" class="lightbox-trigger" data-src="../assets/final/ambient-occlusion/muck-after.jpg?v=day"><img src="../assets/final/ambient-occlusion/muck-after.jpg?v=day" alt="Muck meadow, ambient occlusion on" loading="lazy" /></button>
           </div>
-          <figcaption>Ambient occlusion off / on.</figcaption>
+          <figcaption>Ambient occlusion off / on (<em>Muck</em>).</figcaption>
         </figure>
 
         <figure class="compare lightbox-group">
@@ -256,10 +269,10 @@
 
         <figure class="compare lightbox-group">
           <div class="pair">
-            <button type="button" class="lightbox-trigger" data-src="../assets/final/other_sso_final/control%20StarStable%202026-12-06%2017-27-53.png"><img src="../assets/final/other_sso_final/control%20StarStable%202026-12-06%2017-27-53.png" alt="Rider on horse by a stable, no effects" loading="lazy" /></button>
-            <button type="button" class="lightbox-trigger" data-src="../assets/final/other_sso_final/volumetric%20fog%20StarStable%202026-12-06%2017-40-09.png"><img src="../assets/final/other_sso_final/volumetric%20fog%20StarStable%202026-12-06%2017-40-09.png" alt="Rider on horse by a stable, volumetric fog on" loading="lazy" /></button>
+            <button type="button" class="lightbox-trigger" data-src="../assets/final/volumetric-fog/muck-before.jpg"><img src="../assets/final/volumetric-fog/muck-before.jpg" alt="Muck meadow, volumetric fog off" loading="lazy" /></button>
+            <button type="button" class="lightbox-trigger" data-src="../assets/final/volumetric-fog/muck-after.jpg"><img src="../assets/final/volumetric-fog/muck-after.jpg" alt="Muck meadow, volumetric fog on" loading="lazy" /></button>
           </div>
-          <figcaption>Volumetric fog off / on.</figcaption>
+          <figcaption>Volumetric fog off / on (<em>Muck</em>).</figcaption>
         </figure>
 
         <h3 id="performance">Performance</h3>
