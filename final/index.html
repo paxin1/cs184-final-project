@@ -7,7 +7,7 @@
     <title>Star Shaders · CS 184 Final Project Report</title>
     <link rel="canonical" href="https://paxin1.github.io/cs184-final-project/final/" />
     <link rel="stylesheet" href="../css/style.css" />
-    <link rel="stylesheet" href="../css/final.css" />
+    <link rel="stylesheet" href="../css/final.css?v=compact" />
   </head>
   <body class="final">
     <div class="page">
@@ -203,7 +203,12 @@
         </p>
 
         <h2 id="results">Results</h2>
+        <p>
+          The <em>Star Stable Online</em> screenshots below were captured at 2560×1600 on an AMD Radeon RX 6700S.
+          The <em>Muck</em> screenshots were captured at 1920×1080 on an NVIDIA RTX 4070.
+        </p>
 
+        <div class="compare-grid">
         <figure class="compare lightbox-group">
           <div class="pair">
             <button type="button" class="lightbox-trigger" data-src="../assets/final/preset-before.jpg"><img src="../assets/final/preset-before.jpg" alt="Muck night meadow before the shader stack" loading="lazy" /></button>
@@ -211,13 +216,6 @@
           </div>
           <figcaption>Before / after in <em>Muck</em>. Film grain is off.</figcaption>
         </figure>
-
-        <p>
-          The <em>Star Stable Online</em> screenshots below were captured at 2560×1600 on an AMD Radeon RX 6700S.
-        </p>
-        <p>
-          The <em>Muck</em> screenshots below were captured at 1920x1080 on a NVIDIA RTX4070.
-        </p>
 
         <figure class="compare lightbox-group">
           <div class="pair">
@@ -274,6 +272,7 @@
           </div>
           <figcaption>Volumetric fog off / on (<em>Muck</em>).</figcaption>
         </figure>
+        </div>
 
         <h3 id="performance">Performance</h3>
         <p>
@@ -301,8 +300,8 @@
         </p>
 
         <h3 id="showcase">Showcase clip</h3>
-        <figure class="compare">
-          <img src="../assets/final/other_sso_final/demo%20vid.gif" alt="Riding a horse through a town in Star Stable Online with the shaders running" loading="lazy" style="width: 100%" />
+        <figure class="compare showcase lightbox-group">
+          <button type="button" class="lightbox-trigger" data-src="../assets/final/other_sso_final/demo%20vid.gif"><img src="../assets/final/other_sso_final/demo%20vid.gif" alt="Riding a horse through a town in Star Stable Online with the shaders running" loading="lazy" /></button>
           <figcaption>
             Our shaders running live in <em>Star Stable Online</em>.
             Demo video: <a href="https://youtu.be/-XoxPWfPUlw">youtu.be/-XoxPWfPUlw</a>

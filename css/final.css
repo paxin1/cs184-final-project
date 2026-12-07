@@ -1,12 +1,55 @@
 /* Final report layout: load after style.css on final/index.html only. */
 
+body.final {
+  font-size: 13px;
+  line-height: 1.36;
+}
+
 body.final .page {
-  max-width: 900px;
+  max-width: 72rem;
+  padding: 1rem 1.25rem 1.5rem;
+}
+
+body.final header {
+  margin-bottom: 0.45rem;
+}
+
+body.final h1 {
+  font-size: 1.4rem;
+}
+
+body.final .full-title {
+  font-size: 1.05rem;
+}
+
+body.final .team {
+  margin-top: 0.3rem;
+}
+
+body.final h2 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+body.final h3 {
+  margin: 0.6rem 0 0.25rem;
+  font-size: 1rem;
+  clear: both;
+}
+
+body.final p,
+body.final ul,
+body.final ol {
+  margin-bottom: 0.4rem;
+}
+
+body.final li {
+  margin-bottom: 0.12rem;
 }
 
 body.final .links {
-  margin: 8px 0 0;
-  font-size: 15px;
+  margin: 0.35rem 0 0;
+  font-size: 0.92em;
 }
 
 body.final .link-sep {
@@ -15,22 +58,59 @@ body.final .link-sep {
 }
 
 body.final .note {
-  font-size: 15px;
+  font-size: 0.92em;
   color: #555;
 }
 
-/* Comparison figures: full content width, side by side */
-body.final figure.compare {
+body.final table {
+  margin: 0.2rem 0 0.55rem;
+}
+
+body.final th,
+body.final td {
+  padding: 0.2rem 0.45rem;
+}
+
+/* Comparisons sit three across so the screenshots stay short. Click opens the full image. */
+body.final .compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem 0.75rem;
+  margin: 0 0 0.7rem;
+}
+
+body.final .compare-grid > figure.compare {
   max-width: none;
-  margin: 12px 0 28px;
+  margin: 0;
+}
+
+body.final figure.compare figcaption {
+  font-size: 0.82rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+body.final .pair {
+  gap: 0.3rem;
+  margin-bottom: 0.25rem;
+}
+
+body.final .pair img,
+body.final figure.showcase img {
+  width: 100%;
+  height: 4.6rem;
+  object-fit: cover;
+  object-position: center;
+}
+
+body.final figure.showcase {
+  width: calc((100% - 1.5rem) / 3);
+  max-width: none;
+  margin: 0 0 0.7rem;
 }
 
 body.final .pair.pair-trio {
   grid-template-columns: repeat(3, 1fr);
-}
-
-body.final figcaption {
-  text-align: center;
 }
 
 body.final .lightbox-trigger {
@@ -41,9 +121,9 @@ body.final .lightbox-trigger {
   border: none;
   background: none;
   cursor: zoom-in;
+  font: inherit;
 }
 
-/* Lightbox */
 body.final .image-lightbox {
   border: none;
   padding: 0.75rem 1rem 1rem;
@@ -69,6 +149,8 @@ body.final .lightbox-compare {
 body.final .lightbox-compare img {
   display: block;
   flex: 1 1 0;
+  width: auto;
+  height: auto;
   min-width: 9rem;
   max-width: calc((min(96vw, 80rem) - 2rem - (var(--lightbox-cols) - 1) * 0.65rem) / var(--lightbox-cols));
   max-height: 82vh;
@@ -88,12 +170,91 @@ body.final .lightbox-close {
   color: #333;
 }
 
+body.final footer {
+  margin-top: 0.85rem;
+  font-size: 0.92em;
+  clear: both;
+}
+
+@media (max-width: 859px) {
+  body.final .compare-grid {
+    grid-template-columns: 1fr;
+    max-width: 28rem;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  body.final figure.showcase {
+    display: block;
+    width: 100%;
+    max-width: 28rem;
+    margin: 0 auto 0.75rem;
+  }
+
+  body.final .pair img,
+  body.final figure.showcase img {
+    height: 7rem;
+  }
+}
+
 @media print {
+  body.final {
+    font-size: 7.5pt;
+    line-height: 1.26;
+  }
+
+  body.final .page {
+    max-width: none;
+    padding: 0;
+  }
+
   body.final .image-lightbox {
     display: none !important;
   }
 
-  body.final figure.compare {
+  @page {
+    margin: 0.4in;
+  }
+
+  body.final h1 {
+    font-size: 11pt;
+  }
+
+  body.final h2 {
+    margin-top: 0.3rem;
+    font-size: 9pt;
+  }
+
+  body.final h3 {
+    font-size: 9pt;
+  }
+
+  body.final .links,
+  body.final footer {
+    font-size: 7pt;
+  }
+
+  body.final .compare-grid {
+    gap: 0.2rem 0.35rem;
+  }
+
+  body.final figure.showcase {
+    width: 32%;
+    margin: 0 0 0.3rem;
+  }
+
+  body.final .pair img,
+  body.final figure.showcase img {
+    height: 0.85in;
+  }
+
+  body.final figure.compare,
+  body.final h2,
+  body.final h3 {
     break-inside: avoid;
+  }
+
+  body.final .lightbox-trigger {
+    cursor: default;
   }
 }
