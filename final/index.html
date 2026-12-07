@@ -76,53 +76,24 @@
 
         <h3 id="dof">Depth of field</h3>
         <p>
-          <code>DepthOfField.fx</code> is a gather-based depth of field. It shares three ideas with Hammon's
-          post-process DoF (<em>GPU Gems 3</em>, ch. 28): a depth range that stays in focus with blur ramping up on
-          either side, blurring at reduced resolution, and letting near blur spread past object edges. Our blur
-          itself is different. Hammon tried gathering only the samples whose blur disk reaches the pixel, but
-          dropped it for a Gaussian-based blur. We do use that kind of gather, with the golden-angle loop adapted
-          from Gustafsson's "Bokeh depth of field in a single pass." The CoC selection in our downsample and the
-          tent filter after the gather follow Flick's <em>Catlike Coding</em> tutorial. The effect runs in seven passes:
+          <code>DepthOfField.fx</code> follows the general approach of Hammon's post-process DoF (<em>GPU Gems 3</em>,
+          ch. 28): a range of depths stays in focus, blur ramps up on either side, and near blur spreads past object
+          edges. Hammon uses a Gaussian-based blur. We instead gather samples on a golden-angle spiral, adapted from
+          Gustafsson's "Bokeh depth of field in a single pass." The downsample's blur-size selection and the final
+          tent filter follow Flick's <em>Catlike Coding</em> tutorial.
         </p>
-        <ol>
-          <li>
-            <strong>Focus</strong> (1×1). Picks the range of depths in focus. In autofocus mode, the pass takes the
-            <em>nearest</em> depth on a 7×7 grid around a screen point. This locks onto the horse instead of the
-            ground or sky between its legs. It then extends the range to the farthest grid depth within a cutoff
-            (<em>Subject depth</em>), so the rider stays sharp behind the horse's head. The result is smoothed over time with an exponential filter
-            (<em>Focus smoothing</em>, in seconds) so focus doesn't jump between frames. With autofocus off, it uses
-            a manual focus distance.
-          </li>
-          <li><strong>StoreFocus</strong> (1×1). Saves this frame's focus for next frame's smoothing.</li>
-          <li>
-            <strong>CoC</strong> (full resolution). Stores linear color plus a signed circle of confusion (CoC) per
-            pixel: negative in front of the focus range, positive behind it. An adjustable margin around that
-            range (<em>Focus range</em>) also stays fully sharp, and blur grows with <em>Blur strength</em> up to
-            <em>Max blur radius</em>.
-          </li>
-          <li>
-            <strong>Downsample</strong> (half resolution). Averages each 2×2 block weighted by CoC size, so in-focus
-            pixels like the horse don't smear into the blurred background around them. It keeps the largest
-            signed CoC so blurred edges don't shrink.
-          </li>
-          <li>
-            <strong>Gather</strong> (half resolution). Takes 64 samples on a golden-angle spiral. A sample counts only
-            if its own blur disk reaches the current pixel. A background sample's size is clamped so it can't bleed over
-            a sharper foreground. The pass also records how much near-field blur covers each pixel.
-          </li>
-          <li><strong>PostFilter</strong> (half resolution). Applies a small tent filter that fills the gaps between spiral taps.</li>
-          <li>
-            <strong>Composite</strong> (full resolution). Fades from the sharp image to the upsampled blur over
-            1–3 px of CoC. Near-field blur also spreads over the sharp pixels behind it, like out-of-focus grass in
-            front of the horse.
-          </li>
-        </ol>
         <p>
-          Our first version used a manual focus distance and blurred at full resolution. We added autofocus and moved
-          the blur to half resolution, which cuts the cost of the 64-tap gather to about a quarter. A
-          <em>Show focus</em> debug view colors near blur orange and far blur blue, leaves in-focus areas gray, and
-          draws the autofocus area as a yellow box. The effect needs depth access, which works in
-          <em>Star Stable Online</em>. The HUD doesn't write depth, though, so DoF can blur it.
+          Autofocus takes the <em>nearest</em> depth on a 7×7 grid around a screen point, so it locks onto the horse
+          instead of the ground or sky between its legs. It then extends the range back far enough to keep the rider
+          sharp, and smooths it over time so focus doesn't jump. From that range, each pixel gets a signed circle of
+          confusion (CoC), negative in front of the focus range and positive behind it.
+        </p>
+        <p>
+          The blur runs at half resolution, which cuts the cost of the 64-sample gather to about a quarter. The
+          downsample is weighted by CoC so the sharp horse doesn't smear into the background. In the gather, a sample
+          counts only if its own blur disk reaches the pixel, and background samples are clamped so they can't bleed
+          over a sharper foreground. The result is then blended with the sharp image based on CoC. One limitation is
+          that the HUD doesn't write depth, so DoF can blur it.
         </p>
 
         <h3 id="aa">Anti-aliasing</h3>
