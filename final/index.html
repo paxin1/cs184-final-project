@@ -140,8 +140,23 @@
         </p>
 
         <h3 id="grading">Color grading</h3>
-        <p>TODO</p>
-
+        <p>We implemented a ReShade shader that reads the game's SDR color buffer
+          and blends a gradient tint into the rendered frame. We also began setting
+          up <code>StarGradeLUT.png</code> for <code>ColorGrading.fx</code>. The lookup
+          table (LUT) stores a mapping from each input RGB color to a graded output
+          color. Storing the color mapping in a texture lets us adjust the palette 
+          without rewriting the shader.
+        </p>
+        <p>
+          Our approach draws on Jeremy Selan's LUT method in <em>GPU Gems 2</em>,
+           which uses a pixel's RGB values to sample a 3D texture. We adapted the
+           RGB-to-RGB mapping for ReShade by using a PNG lookup texture and working
+           with the game's SDR output. We kept the gradient and color grading as
+           separate effects so each could be evaluated independently.
+           <a href="https://developer.nvidia.com/gpugems/gpugems2/part-iii-high-quality-rendering/chapter-24-using-lookup-tables-accelerate-color">
+            Selan (2005), “Using Lookup Tables to Accelerate Color Transformations”
+          </a>.
+        </p>
         <h3 id="grain">Vignette and film grain</h3>
         <p>
           Vignette is an ellipse in linear light, corrected for the frame's aspect ratio, and multiplied over the image. It does not read depth.
@@ -289,6 +304,8 @@
           <li>Hoskins, "Hash without Sine," Shadertoy, 2014</li>
           <li>Quílez, "Better Fog"</li>
           <li>Mitchell, "Volumetric Light Scattering as a Post-Process," <em>GPU Gems 3</em>, ch. 13, 2007</li>
+          <li id="ref-selan"> Selan, “Using Lookup Tables to Accelerate Color Transformations,” <em>GPU Gems 2</em>, ch. 24, 2005.
+            <a href="https://developer.nvidia.com/gpugems/gpugems2/part-iii-high-quality-rendering/chapter-24-using-lookup-tables-accelerate-color">developer.nvidia.com</a> </li>
         </ol>
         <h2 id="contributions">Contributions</h2>
         <ul>
@@ -296,7 +313,7 @@
             half-resolution blur, tested the shaders in <em>Star Stable Online</em> and captured
             the comparison screenshots.</li>
           <li><strong>Patrick Xu:</strong> TODO</li>
-          <li><strong>Elena Lepe:</strong> TODO</li>
+          <li><strong>Elena Lepe:</strong> Implemented the ReShade color gradient shader and began setting up <code>StarGradeLUT.png</code> for <code>ColorGrading.fx</code> to map the game's original RGB colors to a graded palette. </li>
           <li><strong>Oscar Mendoza-Oliva:</strong> Implemented the FXAA-style ReShade shader,
             built a GLSL preview, and used its edge-detection view to compare threshold settings.</li>
         </ul>
